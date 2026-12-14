@@ -1,6 +1,6 @@
 from pathlib import Path
 import datetime
-from urllib.parse import urlparse, urlunparse
+from urllib.parse import urlparse
 
 import discord
 from discord.ext import commands
@@ -67,13 +67,6 @@ class JoyboardCog(commands.Cog):
 
         name = emoji if isinstance(emoji, str) else emoji.name
         return name in self.JOYS or name.startswith("joy_")
-
-    def convert_tenor_url(self, url: str) -> str:
-        parsed = urlparse(url)
-
-        new_url = urlunparse((parsed.scheme, "c.tenor.com", parsed.path[2:], "", "", ""))
-
-        return new_url
 
     @commands.Cog.listener()
     async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent) -> None:
