@@ -1,8 +1,8 @@
+from pathlib import Path
 import datetime
 from urllib.parse import urlparse
 
 import discord
-import httpx
 from discord.ext import commands
 from sqlalchemy import select
 
@@ -137,7 +137,7 @@ class JoyboardCog(commands.Cog):
         embed.add_field(name="Source:", value=f"[Jump!]({message.jump_url})", inline=False)
         embed.set_footer(text=str(payload.message_id))
 
-        images = []
+        images: list[str] = []
 
         for attachment in message.attachments:
             embed.description += f"{attachment.url}\n"
@@ -145,19 +145,20 @@ class JoyboardCog(commands.Cog):
                 images.append(attachment.url)
 
         for message_embed in message.embeds:
+            # Other types may need to be added in future
             if message_embed.type in ["gif", "gifv"]:
-                if message_embed.provider and message_embed.provider.url:
-                    urlinfo = urlparse(message_embed.provider.url)
-                    if urlinfo.netloc in ["tenor.com", "tenor.co"]:
-                        try:
-                            async with httpx.AsyncClient() as client:
-                                req = await client.head(f"{message_embed.url}.gif", follow_redirects=True)
-                                images.append(req.url)
-                        except httpx.HTTPError:
-                            pass
+                if message_embed.provider and message_embed.provider.name and message_embed.thumbnail.url:
+                    if message_embed.provider.name == "Tenor":
+                        images.append(message_embed.thumbnail.url.replace("media1.tenor.com/m", "c.tenor.com"))
+                    elif message_embed.provider.name == "Klipy":
+                        images.append(message_embed.thumbnail.url)
+                    elif message_embed.provider.name == "Giphy":
+                        images.append(message_embed.thumbnail.url.replace("i.giphy.com/media", "i.giphy.com"))
             elif message_embed.type in ["image"]:
-                images.append(message_embed.url)
-
+                urlinfo = urlparse(message_embed.url)
+                path = Path(urlinfo.path)
+                if path.name.split(".")[-1].lower() in ["gif", "jpg", "jpeg", "png", "gifv", "webp"]:
+                    images.append(message_embed.url)
         if images:
             embed.set_image(url=images[0])
         elif message.stickers:
